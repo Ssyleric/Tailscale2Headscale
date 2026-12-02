@@ -433,3 +433,36 @@ You should see **all** the peers (Mac, Android, HA, etc.) with their `100.64.0.X
    - `tailscale status` from several machines
 
 With this checklist, you can **rebuild your whole Headscale tailnet** without losing 2 days of trouble again, and you can publish this README (after replacing the placeholders) on a public repository without exposing your real infrastructure.
+
+---
+
+## 14. Health checks
+
+### 14.1. On the Headscale server (LXC)
+
+```bash
+# Headscale listens on 8080
+ss -tulpn | grep 8080
+
+# The reverse proxy listens on 80/443
+ss -tulpn | grep ':80 ' || echo "nothing on 80"
+ss -tulpn | grep ':443 ' || echo "nothing on 443"
+
+# Local API OK?
+curl -I http://127.0.0.1:8080/
+```
+
+### 14.2. From outside
+
+```bash
+curl -kI https://<HEADSCALE_PUBLIC_FQDN>
+curl -kI https://<HEADSCALE_PUBLIC_FQDN>/admin/
+```
+
+If `curl` returns **404** on `/admin/`, the problem is in the admin configuration. If it returns a 4xx/5xx on the root URL, the problem is in the reverse proxy to `8080`.
+
+### 14.3. Checklist
+
+- [ ] `curl -kI https://<HEADSCALE_PUBLIC_FQDN>` returns 200/301/302.
+- [ ] `headscale nodes list` shows all the expected nodes, with the expiration set to `0001-01-01T00:00:00Z` or N/A.
+- [ ] `tailscale status` on a client shows all the nodes.
